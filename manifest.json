@@ -1,0 +1,16 @@
+{
+  "name": "Pulse AI — Spotify Taste DJ",
+  "short_name": "Pulse AI",
+  "start_url": "/my-music-ai/",
+  "scope": "/my-music-ai/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#1db954",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1384/1384061.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
