@@ -445,10 +445,79 @@ Respond ONLY with a valid JSON array of 6 objects with keys: "title", "artist", 
 
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
         const suggestions 
-        
-    alert("JS is working!");
+            function renderHistory() {
+      const liked = LS.get("liked_tracks", []);
+      const disliked = LS.get("disliked_tracks", []);
+      $("historySummary").textContent = `${liked.length} liked · ${disliked.length} disliked`;
+      const combined = [
+        ...liked.map(x => ({ ...x, label: "👍" })),
+        ...disliked.map(x => ({ ...x, label: "👎" }))
+      ].reverse().slice(0, 40);
+      $("historyList").innerHTML = combined.map(x => `
+        <div class="muted" style="padding:6px 0;border-bottom:1px solid #2b2b2b;">
+          ${x.label} <strong style="color:#fff">${esc(x.name)}</strong> — ${esc(x.artist)}
+          ${x.note ? `<div style="color:#9be7b5;font-size:0.78rem;">"${esc(x.note)}"</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    // --- UI WIRING ---
+    function setStatus(id, msg) { $(id).textContent = msg; }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+    function saveSettings() {
+      LS.set("spotify_client_id", $("spotifyClientId").value.trim());
+      LS.set("gemini_api_key", $("geminiApiKey").value.trim());
+      LS.set("gemini_model", $("geminiModel").value);
+      LS.set("playlist_input", $("playlistInput").value.trim());
+      setStatus("setupStatus", "Settings saved locally.");
+    }
+
+    function loadUI() {
+      $("spotifyClientId").value = LS.get("spotify_client_id", "");
+      $("geminiApiKey").value = LS.get("gemini_api_key", "");
+      $("geminiModel").value = LS.get("gemini_model", "gemini-2.5-flash");
+      $("playlistInput").value = LS.get("playlist_input", "");
+      $("tasteNotes").value = LS.get("taste_notes", "");
+
+      const hasToken = !!LS.get("spotify_token");
+      $("mainApp").classList.toggle("hidden", !hasToken);
+      $("btnLogout").classList.toggle("hidden", !hasToken);
+      $("settingsCard").classList.toggle("hidden", hasToken);
+
+      renderRecs(LS.get("last_recs", []));
+      renderPlaylist(LS.get("cached_playlist", null));
+      renderHistory();
+      if (hasToken && LS.get("playlist_input")) syncPlaylist("discoverStatus");
+    }
+
+    $("btnToggleSettings").onclick = () => $("settingsCard").classList.toggle("hidden");
+    $("btnSaveKeys").onclick = saveSettings;
+    $("btnSpotifyLogin").onclick = startSpotifyLogin;
+    $("btnLogout").onclick = () => { LS.del("spotify_token"); loadUI(); };
+    $("btnGenerate").onclick = generateRecommendations;
+    $("btnSyncQuick").onclick = () => syncPlaylist("discoverStatus");
+    $("btnSyncPlaylist").onclick = () => syncPlaylist("playlistStatus");
+    $("btnSaveTasteNotes").onclick = () => { LS.set("taste_notes", $("tasteNotes").value.trim()); setStatus("brainStatus", "Taste rules saved!"); };
+    $("btnClearHistory").onclick = () => { LS.del("liked_tracks"); LS.del("disliked_tracks"); renderHistory(); };
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["discover", "playlist", "brain"].forEach(t => $("tab-" + t).classList.toggle("hidden", btn.dataset.tab !== t));
+      };
+    });
+alert("JS is working!");
+    (async () => {
+      await handleAuthCallback();
+      loadUI();
+    })();
   </script>
- </body>
+</body>
 </html>
+
+    
+
 
 
